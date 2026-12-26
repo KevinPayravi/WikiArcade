@@ -469,6 +469,18 @@
       "tags": ["adventure", "daily", "mobile"]
     },
     {
+      "id": "wikicollector",
+      "name": "WikiCollector",
+      "emoji": "🌋",
+      "subtitle": "Wikipedia Card Collection",
+      "description": "Open packs of Wikipedia article cards, trade them, bid at auction and fill themed albums.",
+      "author": "Jean-Dominique Casanova",
+      "preview": "wikicollector.png",
+      "status": "available",
+      "url": "https://wikicollector.com/",
+      "tags": ["adventure", "mobile"]
+    },
+    {
       "id": "quizbowlgenerator",
       "name": "Wikipedia Quiz Bowl Generator",
       "emoji": "📝",
