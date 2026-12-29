@@ -480,6 +480,17 @@
       "tags": ["wikigamejam-nyc-2025", "mobile"]
     },
     {
+      "id": "wikilib",
+      "name": "Wikilib",
+      "emoji": "🕯️",
+      "subtitle": "Walkable 3D Wikipedia Library",
+      "description": "Walk through a 3D fantasy library where every book is a Wikipedia article.",
+      "preview": "wikilib.png",
+      "status": "available",
+      "url": "https://thewikilib.com/",
+      "tags": ["exploration", "mobile"]
+    },
+    {
       "id": "wikipediafileexplorer",
       "name": "Wikipedia File Explorer",
       "emoji": "📂",
