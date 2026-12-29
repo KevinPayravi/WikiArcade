@@ -205,6 +205,18 @@
       "tags": ["trivia", "wikigamejam-nyc-2025"]
     },
     {
+      "id": "lcarss",
+      "name": "LCARSS",
+      "emoji": "🖖",
+      "subtitle": "Star Trek Wiki Reader",
+      "description": "Browse Wikipedia and Memory Alpha in an LCARS-style console.",
+      "author": "Dino Ignacio",
+      "preview": "lcarss.png",
+      "status": "available",
+      "url": "https://dinoignacio.com/lcars/",
+      "tags": ["exploration", "mobile"]
+    },
+    {
       "id": "mindpalace",
       "name": "Mind Palace",
       "emoji": "🧠",
