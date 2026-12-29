@@ -468,6 +468,18 @@
       "tags": ["trivia", "mobile"]
     },
     {
+      "id": "wikiwhiz",
+      "name": "WikiWhiz",
+      "emoji": "🧠",
+      "subtitle": "Daily Seven-Clue Article Guesser",
+      "description": "Guess the day's hidden Wikipedia article in seven clues.",
+      "author": "Dungodung",
+      "preview": "wikiwhiz.png",
+      "status": "available",
+      "url": "https://wikiwhiz.toolforge.org/",
+      "tags": ["puzzle", "daily", "mobile"]
+    },
+    {
       "id": "wikiwho",
       "name": "WikiWho?",
       "emoji": "🕴️",
