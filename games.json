@@ -325,6 +325,17 @@
       "tags": ["arcade", "mobile"]
     },
     {
+      "id": "wikiblank",
+      "name": "WikiBlank",
+      "emoji": "✏️",
+      "subtitle": "Daily Missing Word Game",
+      "description": "Guess the missing word in five excerpts from Wikipedia.",
+      "preview": "wikiblank.png",
+      "status": "unavailable",
+      "url": "https://wikiblank.com/",
+      "tags": ["puzzle", "daily", "mobile"]
+    },
+    {
       "id": "wikichain",
       "name": "WikiChain",
       "emoji": "⛓️",
