@@ -121,6 +121,18 @@
       "tags": ["puzzle", "trivia", "daily", "mobile"]
     },
     {
+      "id": "familyviewed",
+      "name": "Family Viewed",
+      "emoji": "📺",
+      "subtitle": "Daily Pageviews Guessing Game",
+      "description": "Name the most-viewed articles on a Wikipedia list before you get three strikes.",
+      "author": "Leo Herzog",
+      "preview": "familyviewed.png",
+      "status": "available",
+      "url": "https://familyviewed.wiki/",
+      "tags": ["trivia", "daily", "mobile"]
+    },
+    {
       "id": "fathom",
       "name": "Fathom",
       "emoji": "🔮",
