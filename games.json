@@ -493,6 +493,17 @@
       "tags": ["adventure", "mobile"]
     },
     {
+      "id": "wikirillion",
+      "name": "Wikirillion",
+      "emoji": "🪱",
+      "subtitle": "Daily Link Guessing Game",
+      "description": "Name the most obscure link on five Wikipedia pages to dig deeper into the library.",
+      "preview": "wikirillion.png",
+      "status": "available",
+      "url": "https://wikirillion.com/",
+      "tags": ["trivia", "daily", "mobile"]
+    },
+    {
       "id": "wikistorytravellers",
       "name": "Wikistory Travellers",
       "emoji": "📖",
