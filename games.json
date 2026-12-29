@@ -596,6 +596,18 @@
       "status": "available",
       "url": "https://wikiboard.org/",
       "tags": ["exploration"]
+    },
+    {
+      "id": "wikitown",
+      "name": "WikiTown",
+      "emoji": "🗺️",
+      "subtitle": "Explore Wikipedia by wandering a small illustrated town",
+      "description": "WikiTown is a small illustrated town for exploring Wikipedia without a search box.",
+      "author": "g1eb",
+      "preview": "wikitown.png",
+      "status": "available",
+      "url": "https://wikitown.info/",
+      "tags": ["exploration"]
     }
   ]
 }
