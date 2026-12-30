@@ -109,7 +109,6 @@
   font-size: 0.8rem;
   color: var(--text-muted);
   line-height: 1.5;
-  flex: 1;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -122,7 +121,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-  margin-top: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
 }
 
 .tag {
@@ -280,13 +280,11 @@
   border-color: rgb(var(--tag-rgb));
 }
 
-/* Dark-text overrides */
-.filter-group input:checked + label[data-tag="fortunes"] {
-  color: #1a1000;
-}
+/* Dark text */
+.filter-group input:checked + label[data-tag="fortunes"],
 .filter-group input:checked + label[data-tag="wikigamejam-nyc-2025"],
 .filter-group input:checked + label[data-tag="wikigamejam-sf-2026"] {
-  color: #042f2e;
+  color: #000;
 }
 
 /* Mobile toggle */
@@ -336,11 +334,11 @@
 @media (max-width: 640px) {
   .games-grid {
     gap: 0.75rem;
-    padding: 0 0.5rem;
+    padding: 0;
   }
 
   .filter-controls {
-    margin: 0.5rem 0.5rem 1rem;
+    margin: 0.5rem 0 1rem;
     padding: 0.5rem 0;
   }
 
@@ -366,14 +364,18 @@
   }
 
   .filter-group label {
-    padding: 0.2rem 0.5rem;
+    padding: 0.4rem 0.6rem;
   }
 
   .filter-group input[type="radio"]:checked + label {
-    padding: calc(0.2rem - 1px) calc(0.5rem - 1px);
+    padding: calc(0.4rem - 1px) calc(0.6rem - 1px);
   }
 
   .mobile-toggle-wrap {
     margin-left: 0;
+  }
+
+  .mobile-toggle-label {
+    padding: 0.4rem;
   }
 }

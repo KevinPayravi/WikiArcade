@@ -1,5 +1,4 @@
 .scroll-view {
-  min-height: 100vh;
   padding-top: 1.5rem;
 }
 
@@ -10,11 +9,21 @@
 
 .selection-layout {
   display: flex;
+  justify-content: center;
   width: 100%;
   max-width: 1300px;
   gap: 50px;
   position: relative;
   z-index: 1;
+}
+
+.selection-layout:has(.loading-message, .no-results)
+  :is(.nav-arrows-container, .preview-section) {
+  display: none;
+}
+
+.game-list:has(.loading-message, .no-results) {
+  mask-image: none;
 }
 
 .game-navigation {
@@ -188,8 +197,9 @@
 }
 
 .selected-game-title {
+  font-family: var(--font-arcade-ui);
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-primary);
   line-height: 1.2;
 }
@@ -202,7 +212,7 @@
 
 .scroll-game-author {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--text-subtle);
 }
 
 /* Action buttons */

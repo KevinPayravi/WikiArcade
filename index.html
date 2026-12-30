@@ -36,7 +36,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Tourney:ital,wght@0,100..900;1,100..900&family=Oxanium:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Tourney&family=Oxanium:wght@600;700&family=Silkscreen:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <link rel="preload" href="games.json" as="fetch" crossorigin />
@@ -48,13 +48,17 @@
   <body>
     <!-- View Selection Tabs -->
     <div class="view-tabs" id="viewTabs">
-      <button class="view-tab view-tab-active" data-view="grid">
+      <button
+        class="view-tab view-tab-active"
+        data-view="grid"
+        aria-pressed="true"
+      >
         <span class="tab-text">Grid</span>
       </button>
-      <button class="view-tab" data-view="scroll">
+      <button class="view-tab" data-view="scroll" aria-pressed="false">
         <span class="tab-text">Scroll</span>
       </button>
-      <button class="view-tab" data-view="arcade">
+      <button class="view-tab" data-view="arcade" aria-pressed="false">
         <span class="tab-text">Arcade</span>
       </button>
     </div>
@@ -72,6 +76,8 @@
             src="assets/baby-globe-space.gif"
             alt=""
             aria-hidden="true"
+            width="300"
+            height="284"
             decoding="async"
           />
           <span class="marquee-word">ARCADE</span>
@@ -214,11 +220,7 @@
               name="mobileFilter"
               value="mobile"
             />
-            <label
-              for="filter-mobile"
-              class="mobile-toggle-label"
-              aria-label="Toggle mobile friendly games"
-            >
+            <label for="filter-mobile" class="mobile-toggle-label">
               <span class="mobile-toggle-text">Mobile Friendly</span>
               <span class="mobile-switch" aria-hidden="true">
                 <span class="mobile-switch-knob"></span>
@@ -258,7 +260,8 @@
               </div>
 
               <div class="game-list" id="gameList">
-                <!-- Game items load here -->
+                <!-- Game items replace once games.json loads -->
+                <p class="loading-message">Loading…</p>
               </div>
             </div>
 
@@ -316,7 +319,8 @@
           <!-- Game Cards Display -->
           <main class="game-display">
             <div class="arcade-game-cards-container" id="gameCards">
-              <!-- Game cards load here -->
+              <!-- Game cards replace once games.json loads -->
+              <p class="loading-message">Loading…</p>
             </div>
           </main>
         </div>

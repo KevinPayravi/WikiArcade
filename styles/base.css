@@ -89,7 +89,6 @@ body {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   word-break: break-word;
-  hyphens: auto;
 }
 
 /* View tabs */
@@ -137,10 +136,6 @@ body {
   font-weight: 600;
 }
 
-.view-tabs .view-tab-active:hover {
-  background: rgb(var(--arcade-blue-light));
-}
-
 /* Marquee header */
 .marquee-header {
   margin: 0 -1rem;
@@ -169,21 +164,6 @@ body {
     radial-gradient(
       ellipse 50% 125% at 95% 40%,
       rgb(var(--arcade-blue) / 0.18) 0%,
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 45% 70% at 50% 110%,
-      rgba(109, 40, 217, 0.07) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 30% 50% at 20% -10%,
-      rgb(var(--arcade-blue-light) / 0.05) 0%,
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 25% 60% at 80% -15%,
-      rgb(var(--arcade-blue-light) / 0.05) 0%,
       transparent 55%
     );
   filter: blur(32px);
@@ -238,6 +218,7 @@ body {
 
 .baby-globe-inline {
   width: clamp(68px, 10vw, 100px);
+  height: auto;
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
   transform: translateY(4%);
   animation: baby-globe-inline-bob 6.5s ease-in-out infinite;
@@ -330,7 +311,7 @@ body {
   }
 
   .view-tab {
-    padding: 0.5rem;
+    padding: 0.625rem 0.5rem;
     min-width: 55px;
     font-size: 0.75rem;
   }

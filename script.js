@@ -64,7 +64,9 @@ class ViewManager {
       this.tabElements = this.views.tabs?.querySelectorAll(".view-tab");
     }
     this.tabElements?.forEach((tab) => {
-      tab.classList.toggle("view-tab-active", tab.dataset.view === viewName);
+      const isActive = tab.dataset.view === viewName;
+      tab.classList.toggle("view-tab-active", isActive);
+      tab.setAttribute("aria-pressed", isActive);
     });
   }
 }
@@ -649,22 +651,24 @@ class WikiGamesArcade {
   }
 
   handleKeys(e) {
-    const key = e.key;
-
-    if (key === "c" || key === "C") {
-      this.addCoin();
-      return;
-    }
-    if (key === "p" || key === "P") {
-      this.togglePower();
-      return;
-    }
+    // Leave browser shortcuts alone
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
 
     const view = window.viewManager?.currentView;
     if (view !== "arcade" && view !== "scroll") return;
 
+    const key = e.key;
     const inArcade = view === "arcade";
     const canMove = !inArcade || this.isPowered;
+
+    if (inArcade && (key === "c" || key === "C")) {
+      this.addCoin();
+      return;
+    }
+    if (inArcade && (key === "p" || key === "P")) {
+      this.togglePower();
+      return;
+    }
 
     if (key === "ArrowUp" || key === "ArrowLeft") {
       e.preventDefault();
