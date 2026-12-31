@@ -47,7 +47,7 @@
   </head>
   <body>
     <!-- View Selection Tabs -->
-    <div class="view-tabs" id="viewTabs">
+    <div class="view-tabs" id="viewTabs" role="group" aria-label="View">
       <button
         class="view-tab view-tab-active"
         data-view="grid"
@@ -59,7 +59,7 @@
         <span class="tab-text">Scroll</span>
       </button>
       <button class="view-tab" data-view="arcade" aria-pressed="false">
-        <span class="tab-text">Arcade</span>
+        <span class="tab-text">Cabinet</span>
       </button>
     </div>
 
@@ -71,232 +71,119 @@
       <div class="marquee-content">
         <h1 class="marquee-title">
           <span class="marquee-word">WIKI</span>
-          <img
-            class="baby-globe-inline"
-            src="assets/baby-globe-space.gif"
-            alt=""
-            aria-hidden="true"
-            width="300"
-            height="284"
-            decoding="async"
-          />
+          <picture>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcset="assets/baby-globe-still.webp"
+            />
+            <img
+              class="baby-globe-inline"
+              src="assets/baby-globe-space.webp"
+              alt=""
+              width="300"
+              height="284"
+              decoding="async"
+            />
+          </picture>
           <span class="marquee-word">ARCADE</span>
         </h1>
-        <!-- <p class="marquee-subtitle">A Showcase of Wiki-Powered Games</p> -->
       </div>
     </header>
+
     <div class="grid-view" id="gridView">
       <div class="scroll-container">
-        <!-- Filter Controls -->
-        <div class="filter-controls" id="filterControls">
-          <div class="filter-group">
-            <input
-              type="radio"
-              id="filter-all"
-              name="gameFilter"
-              value="all"
-              checked
-            />
-            <label for="filter-all">All Games</label>
-
-            <input
-              type="radio"
-              id="filter-trivia"
-              name="gameFilter"
-              value="trivia"
-            />
-            <label for="filter-trivia" data-tag="trivia">Trivia</label>
-
-            <input
-              type="radio"
-              id="filter-puzzle"
-              name="gameFilter"
-              value="puzzle"
-            />
-            <label for="filter-puzzle" data-tag="puzzle">Puzzle</label>
-
-            <input
-              type="radio"
-              id="filter-arcade"
-              name="gameFilter"
-              value="arcade"
-            />
-            <label for="filter-arcade" data-tag="arcade">Arcade</label>
-
-            <input
-              type="radio"
-              id="filter-adventure"
-              name="gameFilter"
-              value="adventure"
-            />
-            <label for="filter-adventure" data-tag="adventure">Adventure</label>
-
-            <input
-              type="radio"
-              id="filter-exploration"
-              name="gameFilter"
-              value="exploration"
-            />
-            <label for="filter-exploration" data-tag="exploration"
-              >Exploration</label
-            >
-
-            <input
-              type="radio"
-              id="filter-wikirace"
-              name="gameFilter"
-              value="wikirace"
-            />
-            <label for="filter-wikirace" data-tag="wikirace">WikiRace</label>
-
-            <input
-              type="radio"
-              id="filter-daily"
-              name="gameFilter"
-              value="daily"
-            />
-            <label for="filter-daily" data-tag="daily">Daily</label>
-
-            <input type="radio" id="filter-art" name="gameFilter" value="art" />
-            <label for="filter-art" data-tag="art">Art</label>
-
-            <input
-              type="radio"
-              id="filter-incremental"
-              name="gameFilter"
-              value="incremental"
-            />
-            <label for="filter-incremental" data-tag="incremental"
-              >Incremental</label
-            >
-
-            <input
-              type="radio"
-              id="filter-contribute"
-              name="gameFilter"
-              value="contribute"
-            />
-            <label for="filter-contribute" data-tag="contribute"
-              >Contribute</label
-            >
-
-            <input
-              type="radio"
-              id="filter-fortunes"
-              name="gameFilter"
-              value="fortunes"
-            />
-            <label for="filter-fortunes" data-tag="fortunes">Fortunes</label>
-
-            <input
-              type="radio"
-              id="filter-wikigamejam-nyc-2025"
-              name="gameFilter"
-              value="wikigamejam-nyc-2025"
-            />
-            <label
-              for="filter-wikigamejam-nyc-2025"
-              data-tag="wikigamejam-nyc-2025"
-              >WikiGameJam NYC 2025</label
-            >
-
-            <input
-              type="radio"
-              id="filter-wikigamejam-sf-2026"
-              name="gameFilter"
-              value="wikigamejam-sf-2026"
-            />
-            <label
-              for="filter-wikigamejam-sf-2026"
-              data-tag="wikigamejam-sf-2026"
-              >WikiGameJam SF 2026</label
-            >
+        <form
+          class="filter-controls"
+          id="filterControls"
+          role="search"
+          aria-label="Games"
+        >
+          <div class="catalog-summary">
+            <output id="gameCount"></output>
+            <small>Powered by Wikipedia, Wikidata, and other wikis</small>
+            <button type="reset" class="text-button" id="clearFilters" hidden>
+              Clear filters
+            </button>
           </div>
-
-          <div class="mobile-toggle-wrap">
-            <input
-              type="checkbox"
-              id="filter-mobile"
-              name="mobileFilter"
-              value="mobile"
-            />
-            <label for="filter-mobile" class="mobile-toggle-label">
-              <span class="mobile-toggle-text">Mobile Friendly</span>
-              <span class="mobile-switch" aria-hidden="true">
-                <span class="mobile-switch-knob"></span>
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <main class="games-grid" id="gamesGrid">
-          <!-- Game cards replace once games.json loads -->
-          <p class="loading-message">Loading…</p>
+          <input
+            type="search"
+            name="query"
+            placeholder="Find a game"
+            aria-label="Find a game"
+          />
+          <select name="category" aria-label="Category">
+            <option value="">All categories</option>
+            <option value="adventure">Adventure</option>
+            <option value="arcade">Arcade</option>
+            <option value="art">Art</option>
+            <option value="contribute">Contribute</option>
+            <option value="exploration">Exploration</option>
+            <option value="fortunes">Fortunes</option>
+            <option value="incremental">Incremental</option>
+            <option value="puzzle">Puzzle</option>
+            <option value="trivia">Trivia</option>
+            <option value="wikirace">WikiRace</option>
+          </select>
+          <select name="event" aria-label="Event">
+            <option value="">All events</option>
+            <option value="wikigamejam-sf-2026">Jam SF ’26</option>
+            <option value="wikigamejam-nyc-2025">Jam NYC ’25</option>
+          </select>
+          <label><input type="checkbox" name="daily" /> Daily</label>
+          <label><input type="checkbox" name="mobile" /> Mobile friendly</label>
+        </form>
+        <main class="games-grid" id="gamesGrid" aria-label="Games">
+          <p class="loading-message" role="status">Loading…</p>
         </main>
       </div>
     </div>
 
-    <!-- Scroll View -->
-    <div class="scroll-view" id="scrollView" style="display: none">
+    <main
+      class="scroll-view"
+      id="scrollView"
+      aria-label="Scroll"
+      style="display: none"
+    >
       <div class="scroll-container">
-        <div class="game-selection">
-          <div class="selection-layout">
-            <div class="game-navigation">
-              <div class="nav-arrows-container">
-                <button
-                  class="nav-arrow nav-arrow-up"
-                  id="navUp"
-                  aria-label="Previous game"
-                >
-                  <span class="arrow-icon" aria-hidden="true">▲</span>
-                </button>
-                <button
-                  class="nav-arrow nav-arrow-down"
-                  id="navDown"
-                  aria-label="Next game"
-                >
-                  <span class="arrow-icon" aria-hidden="true">▼</span>
-                </button>
-              </div>
-
-              <div class="game-list" id="gameList">
-                <!-- Game items replace once games.json loads -->
-                <p class="loading-message">Loading…</p>
-              </div>
-            </div>
-
-            <div class="preview-section">
-              <div class="preview-container">
-                <img
-                  class="game-preview"
-                  id="gamePreview"
-                  src=""
-                  alt="Game Preview"
-                />
-                <div class="game-info">
-                  <h2
-                    class="selected-game-title text-truncate"
-                    id="selectedGameTitle"
-                  >
-                    Select a Game
-                  </h2>
-                  <p
-                    class="game-description text-truncate"
-                    id="gameDescription"
-                  >
-                    Use the arrows to browse through available games.
-                  </p>
-                  <p class="scroll-game-author" id="scrollGameAuthor"></p>
-                  <button class="game-status" id="gameStatus">
-                    Press Start
-                  </button>
-                </div>
-              </div>
+        <div id="scrollMessage">
+          <p class="loading-message" role="status">Loading…</p>
+        </div>
+        <div class="selection-layout" id="selectionLayout" hidden>
+          <div class="game-navigation">
+            <button
+              class="nav-arrow nav-arrow-up"
+              id="navUp"
+              aria-label="Previous game"
+            >
+              <span class="arrow-icon" aria-hidden="true">▲</span>
+            </button>
+            <span
+              class="game-position"
+              id="gamePosition"
+              aria-hidden="true"
+            ></span>
+            <div class="game-list" id="gameList"></div>
+            <button
+              class="nav-arrow nav-arrow-down"
+              id="navDown"
+              aria-label="Next game"
+            >
+              <span class="arrow-icon" aria-hidden="true">▼</span>
+            </button>
+          </div>
+          <div class="preview-container">
+            <button class="preview-frame" id="previewFrame"></button>
+            <div class="game-info">
+              <h2 class="selected-game-title" id="selectedGameTitle"></h2>
+              <p class="game-description" id="gameDescription"></p>
+              <p class="scroll-game-author" id="scrollGameAuthor"></p>
+              <button class="game-status" id="gameStatus">Press Start</button>
             </div>
           </div>
         </div>
+        <span class="visually-hidden" id="scrollStatus" role="status"></span>
       </div>
-    </div>
+    </main>
 
     <!-- Arcade Cabinet View -->
     <div class="arcade-cabinet" id="arcadeCabinet" style="display: none">

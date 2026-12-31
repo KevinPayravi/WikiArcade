@@ -1,4 +1,5 @@
 const TAG_LABELS = {
+  wikirace: "WikiRace",
   "wikigamejam-nyc-2025": "NYC '25",
   "wikigamejam-sf-2026": "SF '26",
 };
@@ -32,6 +33,7 @@ class ViewManager {
     if (!["grid", "scroll", "arcade"].includes(viewName)) return;
     if (this.currentView === viewName) return;
 
+    if (this.currentView === "grid") this.gridScrollY = window.scrollY;
     this.currentView = viewName;
 
     const isArcade = viewName === "arcade";
@@ -42,21 +44,16 @@ class ViewManager {
     this.views.arcade.style.display = isArcade ? "flex" : "none";
     document.body.style.overflow = isArcade ? "hidden" : "auto";
     document.body.classList.toggle("arcade-mode", isArcade);
+    document.body.classList.toggle("scroll-mode", viewName === "scroll");
 
     window.wikiGamesArcade?.ensureViewBuilt(viewName);
 
-    // Scroll to top
-    if (!isArcade) {
-      requestAnimationFrame(() => {
-        const bodyPaddingTop =
-          parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-        window.scrollTo({ top: -bodyPaddingTop, behavior: "smooth" });
-      });
+    if (isArcade) {
+      requestAnimationFrame(() =>
+        window.wikiGamesArcade?.positionArcadeCards(),
+      );
     } else {
-      // Re-position cards once cabinet is sized
-      requestAnimationFrame(() => {
-        window.wikiGamesArcade?.positionArcadeCards();
-      });
+      window.scrollTo(0, viewName === "grid" ? this.gridScrollY : 0);
     }
 
     // Update tab highlights
@@ -80,6 +77,7 @@ class WikiGamesArcade {
     this.resizeTimer = null;
 
     this.getElements();
+    this.setupFilters();
     this.loadGames();
   }
 
@@ -87,7 +85,13 @@ class WikiGamesArcade {
     this.gameCards = document.getElementById("gameCards");
     this.gamesGrid = document.getElementById("gamesGrid");
     this.gameList = document.getElementById("gameList");
-    this.gamePreview = document.getElementById("gamePreview");
+    this.previewFrame = document.getElementById("previewFrame");
+    this.selectionLayout = document.getElementById("selectionLayout");
+    this.scrollMessage = document.getElementById("scrollMessage");
+    this.scrollStatus = document.getElementById("scrollStatus");
+    this.gamePosition = document.getElementById("gamePosition");
+    this.gameCount = document.getElementById("gameCount");
+    this.clearFilters = document.getElementById("clearFilters");
     this.selectedGameTitle = document.getElementById("selectedGameTitle");
     this.gameDescription = document.getElementById("gameDescription");
     this.scrollGameAuthor = document.getElementById("scrollGameAuthor");
@@ -109,22 +113,26 @@ class WikiGamesArcade {
   async loadGames() {
     try {
       const response = await fetch("games.json");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      const availableGames = data.games.filter((g) => g.status === "available");
-      this.games = this.shuffleArray(availableGames);
-      this.allGames = [...this.games];
-      this.currentFilter = "all";
-      this.mobileFilterActive = false;
+      this.games = this.shuffleArray(
+        data.games.filter((game) => game.status === "available"),
+      );
+      if (!this.games.length) {
+        this.showError("No games available", "Please try again later.");
+        return;
+      }
 
       this.buildGridView();
-      this.ensureViewBuilt(window.viewManager.currentView);
+      this.filterGridView();
+      this.scrollMessage.replaceChildren();
+      this.selectionLayout.hidden = false;
       this.setupControls();
-      this.setupFilters();
+      this.ensureViewBuilt(window.viewManager.currentView);
       this.updateCredits();
-      this.selectGame(0);
     } catch (error) {
       console.error("Failed to load games:", error);
-      this.showError();
+      this.showError("Game over", "The games couldn’t load. Please try again.");
     }
   }
 
@@ -137,18 +145,11 @@ class WikiGamesArcade {
     return shuffled;
   }
 
-  getCircularIndex(index) {
-    const length = this.games.length;
-    return ((index % length) + length) % length;
-  }
-
   ensureViewBuilt(viewName) {
-    // Until games load, keep the loading or error message in place
-    if (this.games.length === 0) return;
+    if (!this.games.length) return;
 
-    if (viewName === "scroll" && !this.scrollViewBuilt) {
-      this.buildScrollView();
-      this.scrollViewBuilt = true;
+    if (viewName === "scroll") {
+      this.renderScrollView();
     } else if (viewName === "arcade" && !this.arcadeViewBuilt) {
       this.buildArcadeView();
       this.arcadeViewBuilt = true;
@@ -239,120 +240,124 @@ class WikiGamesArcade {
     }
   }
 
-  buildScrollView() {
-    if (!this.gameList) return;
-
-    this.gameList.innerHTML = "";
-
-    const fragment = document.createDocumentFragment();
-
-    this.games.forEach((game, i) => {
-      const item = document.createElement("div");
-      item.className = "game-item";
-      item.dataset.index = i;
-
-      const emoji = game.emoji
-        ? `<span class="game-emoji">${game.emoji}</span>`
-        : "";
-      const subtitle = game.subtitle || game.description;
-      item.innerHTML = `
-                <div class="game-item-main">
-                  <div class="game-name">${emoji}<span>${game.name}</span></div>
-                  <div class="game-subtitle">${subtitle}</div>
-                </div>
-            `;
-
-      fragment.appendChild(item);
-    });
-
-    this.gameList.appendChild(fragment);
-
-    if (!this.scrollItemsDelegated) {
-      this.gameList.addEventListener("click", (e) => {
-        const item = e.target.closest(".game-item");
-        if (!item) return;
-
-        const i = parseInt(item.dataset.index);
-        this.selectGame(i);
-      });
-
-      this.scrollItemsDelegated = true;
-    }
-
-    this.positionScrollItems();
-  }
-
-  positionScrollItems() {
-    if (!this.gameList) return;
-
-    const items = this.gameList.children;
-    if (items.length === 0) return;
-
-    const gameCount = this.games.length;
-    const visibleCount = 5;
-    const halfVisible = Math.floor(visibleCount / 2);
-
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      let distance = i - this.selectedIndex;
-      if (distance > gameCount / 2) distance -= gameCount;
-      if (distance < -gameCount / 2) distance += gameCount;
-
-      item.style.setProperty("--distance", distance);
-
-      const isHidden = Math.abs(distance) > halfVisible;
-      item.style.opacity = isHidden ? "0" : "";
-      item.style.pointerEvents = isHidden ? "none" : "";
-
-      item.classList.toggle("selected", i === this.selectedIndex);
-    }
-
-    this.updatePreview();
-  }
-
-  updatePreview() {
+  renderScrollView(steps = 0) {
+    const count = this.games.length;
     const game = this.games[this.selectedIndex];
-    if (!game || !this.gamePreview) return;
+    const restoreFocus = this.gameList.contains(document.activeElement);
+    const items = document.createDocumentFragment();
 
-    const preview = this.gamePreview;
-    const newSrc = `assets/previews/${game.preview}`;
-    preview.classList.add("preview-changing");
-    clearTimeout(this._previewFadeTimer);
-    this._previewFadeTimer = setTimeout(() => {
-      preview.src = newSrc;
-      preview.alt = `${game.name} Preview`;
-      const onDone = () => {
-        preview.classList.remove("preview-changing");
-        preview.removeEventListener("load", onDone);
-        preview.removeEventListener("error", onDone);
-      };
-      preview.addEventListener("load", onDone);
-      preview.addEventListener("error", onDone);
-      if (preview.complete && preview.naturalWidth > 0) onDone();
-    }, 130);
+    // Only the five visible choices belong in the tab order
+    const visible = Math.min(count, 5);
+    const middle = Math.floor(visible / 2);
+    const first = this.selectedIndex - middle;
+    const highlight = document.createElement("span");
+    highlight.className = "game-highlight";
+    highlight.setAttribute("aria-hidden", "true");
+    highlight.style.gridRow = `${middle + 1} / span 1`;
+    highlight.textContent = game.emoji || "";
+    items.append(highlight);
 
-    if (this.selectedGameTitle) {
-      const emoji = game.emoji
-        ? `<span class="game-emoji">${game.emoji}</span> `
-        : "";
-      this.selectedGameTitle.innerHTML = `${emoji}<span>${game.name}</span>`;
+    for (let i = 0; i < visible; i++) {
+      const index = (first + i + count) % count;
+      const choice = this.games[index];
+      const item = document.createElement("button");
+      item.className = "game-item";
+      item.classList.toggle("selected", index === this.selectedIndex);
+      item.setAttribute("aria-pressed", index === this.selectedIndex);
+      item.setAttribute("aria-label", choice.name);
+      item.innerHTML =
+        '<span class="game-name"></span><span class="game-subtitle"></span>';
+      item.firstElementChild.textContent = choice.name;
+      item.lastElementChild.textContent = choice.subtitle || choice.description;
+      item.addEventListener("click", () => this.selectGame(index, i - middle));
+      if (index === this.selectedIndex) items.append(this.gamePosition);
+      items.append(item);
     }
-    if (this.gameDescription)
-      this.gameDescription.textContent = game.description;
-
-    if (this.scrollGameAuthor)
-      this.scrollGameAuthor.textContent = game.author
-        ? `By ${game.author}`
-        : "";
-
-    if (this.gameStatus) {
-      this.gameStatus.textContent = "Press Start";
-      this.gameStatus.className = "game-status";
-      this.gameStatus.onclick = () => this.playGame(game);
+    const animate =
+      steps && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (animate && this.gameList.offsetHeight) {
+      this.slideRows(items, steps);
+    } else {
+      this.gameList.replaceChildren(items);
+      if (animate) {
+        this.previewFrame.parentElement.animate(
+          [{ transform: `translateX(${steps * 12}px)` }, { transform: "none" }],
+          { duration: 160, easing: "ease-out" },
+        );
+      }
+    }
+    if (restoreFocus) {
+      this.gameList.querySelector(".selected").focus({ preventScroll: true });
     }
 
-    preview.style.cursor = "pointer";
-    preview.onclick = () => this.playGame(game);
+    this.navUp.disabled = count === 1;
+    this.navDown.disabled = count === 1;
+    this.gamePosition.textContent = `${this.selectedIndex + 1} of ${count}`;
+    this.scrollStatus.textContent = `${game.name}, ${this.gamePosition.textContent}`;
+    this.previewFrame.replaceChildren(this.createPreview(game, "game-preview"));
+    this.previewFrame.setAttribute("aria-label", `Play ${game.name}`);
+    this.selectedGameTitle.textContent = game.name;
+    this.gameDescription.textContent = game.description;
+    this.scrollGameAuthor.hidden = !game.author;
+    this.scrollGameAuthor.textContent = game.author ? `By ${game.author}` : "";
+    this.gameStatus.setAttribute(
+      "aria-label",
+      `Press Start to play ${game.name}`,
+    );
+  }
+
+  slideRows(items, steps) {
+    // Read the current positions so a new key press can interrupt a slide.
+    const bounds = this.gameList.getBoundingClientRect();
+    const rows = [...this.gameList.querySelectorAll(".game-item")];
+    const tops = rows.map(
+      (row) => row.getBoundingClientRect().top - bounds.top,
+    );
+    const stride = tops[1] - tops[0];
+    const distance = steps * stride + tops[0];
+    const slide = (row, end) =>
+      row.animate(
+        [
+          { transform: `translateY(${end + distance}px)` },
+          { transform: `translateY(${end}px)` },
+        ],
+        {
+          duration: 170,
+          easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+          fill: row.inert ? "forwards" : "none",
+        },
+      );
+
+    this.gameList.replaceChildren(items);
+    const choices = this.gameList.querySelectorAll(".game-item");
+    choices.forEach((row) => slide(row, 0));
+
+    // Keep the outgoing rows visible until they clear the edge of the list
+    rows.forEach((row, i) => {
+      if (tops[i] <= -stride || tops[i] >= bounds.height) return;
+      const target = Math.round((tops[i] - distance) / stride);
+      if (target >= 0 && target < choices.length) return;
+      const outgoing = row.cloneNode(true);
+      outgoing.inert = true;
+      outgoing.classList.remove("selected");
+      this.gameList.append(outgoing);
+      slide(outgoing, target * stride).onfinish = () => outgoing.remove();
+    });
+  }
+
+  createPreview(game, className, lazy = false) {
+    const image = document.createElement("img");
+    image.className = className;
+    image.alt = "";
+    if (lazy) image.loading = "lazy";
+    image.addEventListener("error", () => {
+      const fallback = document.createElement("span");
+      fallback.className = "preview-fallback";
+      fallback.textContent = game.name;
+      image.replaceWith(fallback);
+    });
+    image.src = `assets/previews/${game.preview}`;
+    return image;
   }
 
   playGame(game = null) {
@@ -388,139 +393,109 @@ class WikiGamesArcade {
   }
 
   buildGridView() {
-    if (!this.gamesGrid) return;
-
-    this.gamesGrid.innerHTML = "";
-
     const fragment = document.createDocumentFragment();
-
-    this.allGames.forEach((game, i) => {
+    this.cards = this.games.map((game, i) => {
       const card = document.createElement("a");
       card.className = "grid-arcade-game-card";
       card.href = game.url;
       card.target = "_blank";
       card.rel = "noopener";
+      card.dataset.game = game.id;
       card.setAttribute("aria-label", `Play ${game.name}`);
-      if (game.tags && game.tags.length > 0) {
-        card.dataset.tags = game.tags.join(",");
-      }
-
-      const emoji = game.emoji
-        ? `<span class="game-emoji">${game.emoji}</span> `
-        : "";
-      const author = game.author
-        ? `<div class="grid-game-author">By ${game.author}</div>`
-        : "";
-
-      let tagsHtml = "";
-      if (game.tags && game.tags.length > 0) {
-        const tagSpans = game.tags.map((tag) => {
-          const label = TAG_LABELS[tag] || tag;
-          return `<span class="tag" data-tag="${tag}">${label}</span>`;
-        });
-        tagsHtml = `<div class="game-tags">${tagSpans.join("")}</div>`;
-      }
-
-      const imgLoading = i < 6 ? "eager" : "lazy";
-
       card.innerHTML = `
-                <div class="grid-game-image-wrap">
-                    <img class="grid-game-image" src="assets/previews/${game.preview}" alt="" loading="${imgLoading}">
-                </div>
-                <div class="grid-game-body">
-                    <div class="grid-game-title">${emoji}<span>${game.name}</span></div>
-                    <div class="grid-game-description">${game.description}</div>
-                    ${tagsHtml}
-                </div>
-                ${author}
-            `;
-
-      fragment.appendChild(card);
+        <div class="grid-game-image-wrap"></div>
+        <div class="grid-game-body">
+          <h2 class="grid-game-title"></h2>
+          <p class="grid-game-description"></p>
+          <p class="grid-game-author"></p>
+          <p class="game-tags"></p>
+        </div>
+      `;
+      card
+        .querySelector(".grid-game-image-wrap")
+        .append(this.createPreview(game, "grid-game-image", i >= 6));
+      card.querySelector(".grid-game-title").textContent = game.name;
+      card.querySelector(".grid-game-description").textContent =
+        game.description;
+      const byline = card.querySelector(".grid-game-author");
+      byline.hidden = !game.author;
+      if (game.author) byline.textContent = `By ${game.author}`;
+      const tags = card.querySelector(".game-tags");
+      tags.hidden = !game.tags?.length;
+      tags.textContent = (game.tags || [])
+        .map((tag) => TAG_LABELS[tag] || tag[0].toUpperCase() + tag.slice(1))
+        .join(" · ");
+      fragment.append(card);
+      return card;
     });
-
-    this.gamesGrid.appendChild(fragment);
-
-    this.filterGridView();
+    this.gamesGrid.replaceChildren(fragment);
   }
 
   filterGridView() {
-    if (!this.gamesGrid) return;
+    if (!this.games.length) return;
+    const { query, category, event, daily, mobile } =
+      this.filterControls.elements;
+    const search = query.value.trim().toLowerCase();
+    const tags = [
+      category.value,
+      event.value,
+      daily.checked && "daily",
+      mobile.checked && "mobile",
+    ].filter(Boolean);
 
-    const cards = this.gamesGrid.querySelectorAll(".grid-arcade-game-card");
-    let visibleCount = 0;
-
-    cards.forEach((card) => {
-      const tags = card.dataset.tags ? card.dataset.tags.split(",") : [];
-      const passesCategory =
-        this.currentFilter === "all" || tags.includes(this.currentFilter);
-      const passesMobile = !this.mobileFilterActive || tags.includes("mobile");
-      const visible = passesCategory && passesMobile;
-
-      card.style.display = visible ? "" : "none";
-      if (visible) visibleCount++;
+    let count = 0;
+    this.games.forEach((game, index) => {
+      const matches =
+        game.name.toLowerCase().includes(search) &&
+        tags.every((tag) => game.tags?.includes(tag));
+      this.cards[index].hidden = !matches;
+      if (matches) count++;
     });
 
-    // Show/hide no-results message
-    let noResults = this.gamesGrid.querySelector(".no-results");
-    if (visibleCount === 0) {
-      if (!noResults) {
-        noResults = document.createElement("div");
-        noResults.className = "no-results";
-        noResults.innerHTML = `
-                    <p>No games found</p>
-                    <p>Try another category.</p>
-                `;
-        this.gamesGrid.appendChild(noResults);
-      }
-    } else if (noResults) {
-      noResults.remove();
+    this.gameCount.textContent = `${count} ${count === 1 ? "game" : "games"}`;
+    this.clearFilters.hidden = !search && !tags.length;
+    this.gamesGrid.querySelector(".no-results")?.remove();
+    if (!count) {
+      const message = document.createElement("div");
+      message.className = "no-results";
+      message.setAttribute("role", "status");
+      message.innerHTML =
+        "<p>No games found</p><p>Try another title or clear the filters.</p>";
+      this.gamesGrid.append(message);
     }
   }
 
   setupFilters() {
-    if (!this.filterControls) return;
-
-    const filterInputs = this.filterControls.querySelectorAll(
-      'input[name="gameFilter"]',
-    );
-    filterInputs.forEach((input) => {
-      input.addEventListener("change", (e) => {
-        if (e.target.checked) {
-          this.currentFilter = e.target.value;
-          this.filterGridView();
-          // On phones the pills scroll sideways; keep the chosen one in view
-          e.target.labels[0].scrollIntoView({
-            block: "nearest",
-            inline: "nearest",
-          });
-        }
+    this.filterControls.addEventListener("input", () => this.filterGridView());
+    this.filterControls.addEventListener("submit", (e) => e.preventDefault());
+    this.filterControls.addEventListener("reset", () => {
+      // The browser fires reset before it restores the field values.
+      requestAnimationFrame(() => {
+        this.filterGridView();
+        this.filterControls.elements.query.focus();
       });
     });
-
-    const mobileToggle = this.filterControls.querySelector(
-      'input[name="mobileFilter"]',
-    );
-    if (mobileToggle) {
-      mobileToggle.addEventListener("change", (e) => {
-        this.mobileFilterActive = e.target.checked;
-        this.filterGridView();
-      });
-    }
   }
 
-  selectGame(index) {
-    if (index < 0 || index >= this.games.length) return;
-
-    // Throttle rapid selections
+  selectGame(index, steps = 0) {
+    if (
+      index === this.selectedIndex ||
+      index < 0 ||
+      index >= this.games.length
+    ) {
+      return;
+    }
+    if (window.viewManager.currentView === "scroll") {
+      this.selectedIndex = index;
+      this.renderScrollView(steps);
+      return;
+    }
     if (this.isTransitioning) return;
 
     this.selectedIndex = index;
     this.isTransitioning = true;
-
     this.positionArcadeCards();
-    this.positionScrollItems();
     this.updateButtons();
-
     setTimeout(() => {
       this.isTransitioning = false;
     }, 150);
@@ -533,15 +508,11 @@ class WikiGamesArcade {
   }
 
   move(direction) {
-    let newIndex = this.selectedIndex;
-
-    if (direction === "prev") {
-      newIndex = this.getCircularIndex(this.selectedIndex - 1);
-    } else if (direction === "next") {
-      newIndex = this.getCircularIndex(this.selectedIndex + 1);
-    }
-
-    this.selectGame(newIndex);
+    const count = this.games.length;
+    if (count < 2) return;
+    const step = direction === "prev" ? -1 : 1;
+    const next = (this.selectedIndex + step + count) % count;
+    this.selectGame(next, step);
   }
 
   setupControls() {
@@ -566,55 +537,54 @@ class WikiGamesArcade {
     this.navUp?.addEventListener("click", () => this.move("prev"));
     this.navDown?.addEventListener("click", () => this.move("next"));
 
-    // Mouse wheel navigation for scroll view
-    const scrollViewEl = document.getElementById("scrollView");
-    if (scrollViewEl) {
-      scrollViewEl.addEventListener(
-        "wheel",
-        (e) => {
-          if (window.viewManager?.currentView !== "scroll") return;
-          e.preventDefault();
-          if (e.deltaY > 0 || e.deltaX > 0) this.move("next");
-          else this.move("prev");
-        },
-        { passive: false },
-      );
-    }
+    this.gameStatus.addEventListener("click", () => this.playGame());
+    this.previewFrame.addEventListener("click", () => this.playGame());
 
-    // Touch swipe for scroll view game list
-    if (this.gameList) {
-      let svTouchStartX = 0;
-      let svTouchStartY = 0;
+    let lastWheel = -Infinity;
+    this.gameList.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || e.metaKey || !e.deltaY || this.games.length < 2) {
+          return;
+        }
+        const bounds = this.selectionLayout.getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > window.innerHeight) return;
+        e.preventDefault();
+        if (e.timeStamp - lastWheel < 150) return;
+        lastWheel = e.timeStamp;
+        this.move(e.deltaY > 0 ? "next" : "prev");
+      },
+      { passive: false },
+    );
 
-      this.gameList.addEventListener(
-        "touchstart",
-        (e) => {
-          svTouchStartX = e.touches[0].clientX;
-          svTouchStartY = e.touches[0].clientY;
-        },
-        { passive: true },
-      );
-
-      this.gameList.addEventListener(
-        "touchend",
-        (e) => {
-          const dx = e.changedTouches[0].clientX - svTouchStartX;
-          const dy = e.changedTouches[0].clientY - svTouchStartY;
-          // Vertical swipe on desktop layout, horizontal on mobile
-          if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx) * 1.2) {
-            if (dy < 0) this.move("next");
-            else this.move("prev");
-          } else if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-            if (dx < 0) this.move("next");
-            else this.move("prev");
-          }
-        },
-        { passive: true },
-      );
-    }
+    let swipe;
+    this.selectionLayout.addEventListener(
+      "touchstart",
+      (e) => {
+        swipe = e.touches.length === 1 ? e.touches[0] : null;
+      },
+      { passive: true },
+    );
+    this.selectionLayout.addEventListener(
+      "touchend",
+      (e) => {
+        if (!swipe) return;
+        const dx = e.changedTouches[0].clientX - swipe.clientX;
+        const dy = e.changedTouches[0].clientY - swipe.clientY;
+        swipe = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          this.move(dx < 0 ? "next" : "prev");
+        }
+      },
+      { passive: true },
+    );
 
     // Keyboard controls
     document.addEventListener("keydown", (e) => this.handleKeys(e));
+    document.addEventListener("keyup", (e) => {
+      if (this.pressedArrow?.key === e.key) this.releaseArrow();
+    });
+    window.addEventListener("blur", () => this.releaseArrow());
     window.addEventListener("resize", () => this.handleResize(), {
       passive: true,
     });
@@ -670,20 +640,43 @@ class WikiGamesArcade {
       return;
     }
 
-    if (key === "ArrowUp" || key === "ArrowLeft") {
+    const previous = key === "ArrowUp" || key === "ArrowLeft";
+    if (previous || key === "ArrowDown" || key === "ArrowRight") {
       e.preventDefault();
-      if (inArcade) this.pressButton("left");
-      if (canMove) this.move("prev");
-    } else if (key === "ArrowDown" || key === "ArrowRight") {
-      e.preventDefault();
-      if (inArcade) this.pressButton("right");
-      if (canMove) this.move("next");
+      if (inArcade) {
+        this.pressButton(previous ? "left" : "right");
+      } else {
+        this.pressArrow(previous ? this.navUp : this.navDown, key);
+      }
+      if (canMove) this.move(previous ? "prev" : "next");
     } else if (key === "Enter" || key === " ") {
       if (e.target.closest("button, a, input")) return;
       e.preventDefault();
       if (inArcade) this.pressButton("play");
-      if (this.isPowered) this.playGame();
+      if (canMove) this.playGame();
     }
+  }
+
+  pressArrow(button, key) {
+    if (button.disabled || this.pressedArrow?.key === key) return;
+    clearTimeout(this.arrowReleaseTimer);
+    this.pressedArrow?.button.classList.remove("button-pressed");
+    button.classList.add("button-pressed");
+    this.pressedArrow = { button, key, start: performance.now() };
+  }
+
+  releaseArrow() {
+    if (!this.pressedArrow?.key) return;
+    const { button, start } = this.pressedArrow;
+    this.pressedArrow.key = null;
+    // Keep quick taps visible without delaying navigation.
+    this.arrowReleaseTimer = setTimeout(
+      () => {
+        button.classList.remove("button-pressed");
+        this.pressedArrow = null;
+      },
+      Math.max(0, 150 - (performance.now() - start)),
+    );
   }
 
   handleResize() {
@@ -693,8 +686,6 @@ class WikiGamesArcade {
       const view = window.viewManager?.currentView;
       if (view === "arcade") {
         this.positionArcadeCards();
-      } else if (view === "scroll") {
-        this.positionScrollItems();
       }
       this.resizeTimer = null;
     }, 150);
@@ -716,16 +707,38 @@ class WikiGamesArcade {
     }
   }
 
-  showError() {
-    const errorMsg = `
-            <div class="no-results">
-                <p>Game over</p>
-                <p>The games couldn't load. Refresh the page to continue.</p>
-            </div>
-        `;
-
-    for (const el of [this.gameCards, this.gamesGrid, this.gameList]) {
-      if (el) el.innerHTML = errorMsg;
+  showError(title, detail) {
+    this.filterControls.hidden = true;
+    for (const container of [
+      this.gamesGrid,
+      this.scrollMessage,
+      this.gameCards,
+    ]) {
+      const message = document.createElement("div");
+      message.className = "no-results";
+      message.setAttribute("role", "status");
+      message.innerHTML = `<p>${title}</p><p>${detail}</p>`;
+      if (container === this.gameCards) {
+        message.lastElementChild.textContent = "Refresh the page to try again.";
+      } else {
+        const retry = document.createElement("button");
+        retry.className = "text-button";
+        retry.textContent = "Retry";
+        retry.addEventListener("click", () => {
+          for (const el of [
+            this.gamesGrid,
+            this.scrollMessage,
+            this.gameCards,
+          ]) {
+            el.innerHTML =
+              '<p class="loading-message" role="status">Loading…</p>';
+          }
+          this.filterControls.hidden = false;
+          this.loadGames();
+        });
+        message.append(retry);
+      }
+      container.replaceChildren(message);
     }
   }
 

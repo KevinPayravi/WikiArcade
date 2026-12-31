@@ -3,7 +3,7 @@
 A directory of web games powered by Wikipedia, Wikidata, Wikimedia Commons, and other wiki sites.
 
 The games are presented in three "views":
-* Grid
+* Grid (searchable and filterable)
 * Scroll (intended to resemble a classic arcade "game selection" screen)
 * Arcade (a fancy navigation menu in an arcade cabinet)
 
