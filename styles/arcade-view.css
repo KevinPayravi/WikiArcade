@@ -12,10 +12,10 @@
 /* Arcade screen */
 .screen-bezel {
   background: #2c3038;
-  border-inline: 0.5rem solid #1e2030;
+  border-inline: 0.5rem solid var(--cabinet-frame);
   box-shadow:
-    0 0 0 0.3rem #272a38,
-    0 0 0 0.6rem #0c0e18,
+    0 0 0 0.3rem var(--cabinet-trim),
+    0 0 0 0.6rem var(--cabinet-outline),
     inset 0 0 2.5rem rgba(0, 0, 0, 0.8);
   position: relative;
   overflow: hidden;
@@ -29,7 +29,7 @@
   background: #141630;
   display: flex;
   flex-direction: column;
-  border: 2px solid #1e2030;
+  border: 2px solid var(--cabinet-frame);
   border-radius: var(--radius-lg);
   position: relative;
 }
@@ -102,7 +102,8 @@
 }
 
 .credits-display,
-.lives-display {
+.lives-display,
+.position-display {
   position: absolute;
   top: 0;
   font-family: var(--font-pixel);
@@ -140,6 +141,17 @@
   border: 1px solid rgb(var(--color-lives) / 0.3);
 }
 
+.position-display {
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text-accent);
+  border: 1px solid var(--retro-panel-border);
+}
+
+.position-display:empty {
+  display: none;
+}
+
 .game-display {
   flex: 1;
   display: flex;
@@ -166,15 +178,15 @@
   width: min(400px, 80vw);
   max-width: calc(100% - 1.5rem);
   height: min(300px, 90%);
-  background: var(--bg-tertiary);
-  border: 2px solid var(--border-secondary);
-  border-radius: var(--radius-lg);
+  background: var(--retro-panel-bg);
+  border: 1px solid var(--retro-panel-border);
+  border-radius: var(--radius-md);
   padding: 1rem;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   --card-offset: 0;
   --card-scale: 1;
   transform: translate3d(calc(var(--card-offset) * 1px), 0, 0)
@@ -182,51 +194,58 @@
   transition: transform 0.2s cubic-bezier(0.24, 0.8, 0.24, 1);
 }
 
-.arcade-game-card.selected {
-  border-color: rgb(var(--arcade-blue-light) / 0.4);
+.arcade-game-card:hover {
+  border-color: var(--retro-panel-border-hover);
 }
 
-.arcade-game-card-image {
+.arcade-game-card.selected {
+  background: var(--retro-panel-bg-hover);
+  border-color: var(--text-accent);
+}
+
+.arcade-game-card-image,
+.arcade-game-card .preview-fallback {
   flex: 1;
   min-height: 0;
   width: 100%;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-secondary);
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
   margin-bottom: 0.75rem;
-  background: var(--bg-secondary);
+  background: var(--preview-bg);
 }
 
-.arcade-game-card-title {
-  font-family: var(--font-arcade-ui);
-  font-size: clamp(0.9rem, 3.5vw, 1.125rem);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.375rem;
-  text-align: center;
-  line-height: 1.3;
+/* Clamp the text so the preview keeps its share of the card */
+.arcade-game-card-title,
+.arcade-game-card-description,
+.arcade-game-card-author {
   flex-shrink: 0;
-}
-
-.arcade-game-card-description {
-  font-size: clamp(0.7rem, 2.8vw, 0.8rem);
-  color: var(--text-muted);
-  line-height: 1.4;
   text-align: center;
-  flex: none;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.arcade-game-card-title {
+  font: 700 1.125rem/1.3 var(--font-arcade-ui);
+  color: var(--text-primary);
+  margin-bottom: 0.375rem;
+}
+
+.arcade-game-card-description {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  line-height: 1.4;
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
 
 .arcade-game-card-author {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--text-subtle);
-  text-align: center;
   margin-top: 0.5rem;
-  flex-shrink: 0;
 }
 
 .control-panel {
@@ -258,8 +277,8 @@
   transform: rotateX(15deg);
   transform-origin: bottom center;
   box-shadow:
-    0 0 0 4px #272a38,
-    0 0 0 9px #0c0e18;
+    0 0 0 4px var(--cabinet-trim),
+    0 0 0 9px var(--cabinet-outline);
   z-index: 2;
 }
 
@@ -283,8 +302,8 @@
   justify-content: space-between;
   padding: 0 1.5rem;
   box-shadow:
-    0 0 0 4px #272a38,
-    0 0 0 9px #0c0e18;
+    0 0 0 4px var(--cabinet-trim),
+    0 0 0 9px var(--cabinet-outline);
   z-index: 1;
 }
 
@@ -549,12 +568,12 @@ body.arcade-mode .marquee-header {
   max-width: 640px;
   margin: 0.5rem auto 0;
   padding-top: 0;
-  border: 0.5rem solid #1e2030;
+  border: 0.5rem solid var(--cabinet-frame);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow:
     0 0 0 0.125rem rgb(var(--arcade-blue-light) / 0.08),
-    0 0 0 0.45rem #272a38,
-    0 0 0 0.7rem #0c0e18;
+    0 0 0 0.45rem var(--cabinet-trim),
+    0 0 0 0.7rem var(--cabinet-outline);
   z-index: 10;
 }
 
@@ -607,9 +626,15 @@ body.arcade-mode .site-footer {
     display: none;
   }
 
-  .credits-display {
-    font-size: 0.55rem;
-    padding: 0.2rem 0.4rem;
+  .position-display {
+    left: 0;
+    transform: none;
+  }
+
+  .credits-display,
+  .position-display {
+    font-size: 0.6875rem;
+    padding: 0.25rem 0.5rem;
   }
 }
 
@@ -624,8 +649,20 @@ body.arcade-mode .site-footer {
     margin: 0;
   }
 
-  body.arcade-mode .marquee-subtitle {
-    display: none;
+  body.arcade-mode .baby-globe-inline {
+    width: 52px;
+  }
+
+  .arcade-game-card-title {
+    font-size: 1rem;
+  }
+
+  .arcade-game-card-description {
+    font-size: 0.8125rem;
+  }
+
+  .arcade-game-card-author {
+    font-size: 0.75rem;
   }
 
   .control-panel {
@@ -658,14 +695,14 @@ body.arcade-mode .site-footer {
   }
 
   .arcade-button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-width: 4px;
   }
 
   .arcade-button-play {
-    width: 46px;
-    height: 46px;
+    width: 50px;
+    height: 50px;
   }
 
   .button-icon {
@@ -674,7 +711,7 @@ body.arcade-mode .site-footer {
 
   .coin-display {
     width: 48px;
-    height: 42px;
+    height: 44px;
   }
 
   .coin-text {
@@ -686,8 +723,7 @@ body.arcade-mode .site-footer {
   }
 }
 
-/* Landscape phones: shrink the marquee and put the control rows side by side
-   so the screen keeps enough height to show a game */
+/* Landscape phone adjusmtents */
 @media (max-height: 480px) {
   body.arcade-mode .baby-globe-inline {
     width: 40px;
@@ -698,8 +734,27 @@ body.arcade-mode .site-footer {
   }
 
   .arcade-game-card {
-    width: clamp(180px, 55vw, 320px);
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    width: clamp(240px, 60vw, 400px);
     height: min(200px, 90%);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .arcade-game-card-image,
+  .arcade-game-card .preview-fallback {
+    flex: none;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 1.85;
+    margin-bottom: 0;
+  }
+
+  .arcade-game-card-title {
+    flex: 1;
+    margin-bottom: 0;
+    text-align: left;
   }
 
   .arcade-game-card-description,
@@ -724,7 +779,24 @@ body.arcade-mode .site-footer {
   }
 
   .front-panel {
-    gap: 1.5rem;
+    gap: 4rem;
     box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-game-card {
+    transition: none;
+  }
+
+  .arcade-button:active,
+  .arcade-button.button-pressed {
+    transform: none;
+  }
+
+  .coin-display.needs-coins {
+    animation: none;
+    background: #300000;
+    border-color: #f03030;
   }
 }

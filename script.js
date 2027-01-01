@@ -77,6 +77,8 @@ class WikiGamesArcade {
     this.resizeTimer = null;
 
     this.getElements();
+    this.updateButtons();
+    this.updateCredits();
     this.setupFilters();
     this.loadGames();
   }
@@ -101,6 +103,8 @@ class WikiGamesArcade {
     this.arcadeLeft = document.getElementById("arcadeLeft");
     this.arcadeRight = document.getElementById("arcadeRight");
     this.arcadePlay = document.getElementById("arcadePlay");
+    this.arcadePosition = document.getElementById("arcadePosition");
+    this.arcadeStatus = document.getElementById("arcadeStatus");
     this.powerButton = document.getElementById("powerButton");
     this.coinSlot = document.getElementById("coinSlot");
     this.creditsDisplay = document.querySelector(".credits-display");
@@ -128,8 +132,8 @@ class WikiGamesArcade {
       this.scrollMessage.replaceChildren();
       this.selectionLayout.hidden = false;
       this.setupControls();
+      this.updateButtons();
       this.ensureViewBuilt(window.viewManager.currentView);
-      this.updateCredits();
     } catch (error) {
       console.error("Failed to load games:", error);
       this.showError("Game over", "The games couldn’t load. Please try again.");
@@ -150,9 +154,12 @@ class WikiGamesArcade {
 
     if (viewName === "scroll") {
       this.renderScrollView();
-    } else if (viewName === "arcade" && !this.arcadeViewBuilt) {
-      this.buildArcadeView();
-      this.arcadeViewBuilt = true;
+    } else if (viewName === "arcade") {
+      if (!this.arcadeViewBuilt) {
+        this.buildArcadeView();
+        this.arcadeViewBuilt = true;
+      }
+      this.updateArcadeStatus();
     }
   }
 
@@ -168,21 +175,26 @@ class WikiGamesArcade {
       card.className = "arcade-game-card";
       card.dataset.index = i;
 
-      const emoji = game.emoji
-        ? `<span class="game-emoji">${game.emoji}</span> `
-        : "";
-      const author = game.author
-        ? `<div class="arcade-game-card-author">By ${game.author}</div>`
-        : "";
-
       card.innerHTML = `
-                <img class="arcade-game-card-image" src="assets/previews/${game.preview}" alt="${game.name} Preview" loading="lazy">
-                <div class="arcade-game-card-title">
-                    ${emoji}<span>${game.name}</span>
-                </div>
-                <div class="arcade-game-card-description">${game.description}</div>
-                ${author}
-            `;
+        <h2 class="arcade-game-card-title">
+          <span class="game-emoji" aria-hidden="true"></span><span></span>
+        </h2>
+        <p class="arcade-game-card-description"></p>
+        <p class="arcade-game-card-author"></p>
+      `;
+      card.prepend(this.createPreview(game, "arcade-game-card-image", true));
+      const title = card.querySelector(".arcade-game-card-title");
+      title.firstElementChild.hidden = !game.emoji;
+      title.firstElementChild.textContent = game.emoji || "";
+      title.lastElementChild.textContent = game.name;
+      card.querySelector(".arcade-game-card-description").textContent =
+        game.description;
+      const byline = card.querySelector(".arcade-game-card-author");
+      if (game.author) {
+        byline.textContent = `By ${game.author}`;
+      } else {
+        byline.remove();
+      }
 
       fragment.appendChild(card);
     });
@@ -192,7 +204,7 @@ class WikiGamesArcade {
     if (!this.arcadeCardsDelegated) {
       this.gameCards.addEventListener("click", (e) => {
         const card = e.target.closest(".arcade-game-card");
-        if (!card) return;
+        if (!card || !this.isPowered) return;
 
         const i = parseInt(card.dataset.index);
         if (this.selectedIndex === i) {
@@ -237,7 +249,16 @@ class WikiGamesArcade {
       card.style.setProperty("--card-scale", isSelected ? 1 : 0.85);
       card.style.zIndex = isSelected ? 10 : Math.max(0, 5 - Math.abs(distance));
       card.classList.toggle("selected", isSelected);
+      card.setAttribute("aria-hidden", !isSelected);
     }
+  }
+
+  updateArcadeStatus() {
+    const game = this.games[this.selectedIndex];
+    const position = `${this.selectedIndex + 1} of ${this.games.length}`;
+    this.arcadePosition.textContent = position;
+    this.arcadeStatus.textContent = `${game.name}, ${position}`;
+    this.arcadePlay.setAttribute("aria-label", `Start ${game.name}`);
   }
 
   renderScrollView(steps = 0) {
@@ -388,7 +409,7 @@ class WikiGamesArcade {
     }
 
     if (targetGame.url) {
-      window.open(targetGame.url, "_blank");
+      window.open(targetGame.url, "_blank", "noopener");
     }
   }
 
@@ -495,6 +516,7 @@ class WikiGamesArcade {
     this.selectedIndex = index;
     this.isTransitioning = true;
     this.positionArcadeCards();
+    this.updateArcadeStatus();
     this.updateButtons();
     setTimeout(() => {
       this.isTransitioning = false;
@@ -502,8 +524,9 @@ class WikiGamesArcade {
   }
 
   updateButtons() {
+    const disabled = !this.isPowered || !this.games.length;
     [this.arcadeLeft, this.arcadeRight, this.arcadePlay].forEach((btn) => {
-      if (btn) btn.disabled = !this.isPowered;
+      if (btn) btn.disabled = disabled;
     });
   }
 
@@ -769,6 +792,7 @@ class WikiGamesArcade {
     if (!this.insertCoinOverlay) return;
     this.insertCoinOverlay.classList.add("visible");
     this.insertCoinOverlay.setAttribute("aria-hidden", "false");
+    this.arcadeStatus.textContent = "Insert coin";
   }
 
   hideInsertCoinOverlay() {

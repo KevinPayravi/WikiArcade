@@ -186,7 +186,12 @@
     </main>
 
     <!-- Arcade Cabinet View -->
-    <div class="arcade-cabinet" id="arcadeCabinet" style="display: none">
+    <main
+      class="arcade-cabinet"
+      id="arcadeCabinet"
+      aria-label="Cabinet"
+      style="display: none"
+    >
       <!-- Screen -->
       <div class="screen-bezel">
         <div class="screen-content">
@@ -200,16 +205,20 @@
           </div>
           <header class="arcade-header">
             <div class="lives-display">Lives: ❤️❤️❤️</div>
-            <div class="credits-display">Credits: 0</div>
+            <div
+              class="position-display"
+              id="arcadePosition"
+              aria-hidden="true"
+            ></div>
+            <div class="credits-display" role="status"></div>
           </header>
 
           <!-- Game Cards Display -->
-          <main class="game-display">
+          <div class="game-display">
             <div class="arcade-game-cards-container" id="gameCards">
-              <!-- Game cards replace once games.json loads -->
-              <p class="loading-message">Loading…</p>
+              <p class="loading-message" role="status">Loading…</p>
             </div>
-          </main>
+          </div>
         </div>
       </div>
 
@@ -268,7 +277,8 @@
           </div>
         </div>
       </div>
-    </div>
+      <span class="visually-hidden" id="arcadeStatus" role="status"></span>
+    </main>
 
     <footer class="site-footer">
       <p>

@@ -24,6 +24,11 @@
   --border-primary: rgba(148, 163, 184, 0.1);
   --border-secondary: rgba(148, 163, 184, 0.18);
 
+  /* Cabinet body */
+  --cabinet-frame: #1e2030;
+  --cabinet-trim: #272a38;
+  --cabinet-outline: #0c0e18;
+
   /* Cabinet buttons */
   --button-red: #b51818;
   --button-red-ring: #801515;
@@ -257,7 +262,7 @@ body:not(.arcade-mode) .baby-globe-inline {
 .game-emoji {
   font-size: 1.1em;
   line-height: 1;
-  margin-right: 0.25rem;
+  margin-right: 0.375em;
 }
 
 /* Loading, empty, and error messages */
